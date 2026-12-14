@@ -1,0 +1,63 @@
+# =============================================================================
+# .gitignore - Projeto IoT ESP32 (PlatformIO / ESP-IDF)
+# =============================================================================
+
+# --- Build artifacts (PlatformIO) ---
+.pio/
+.build/
+build/
+.PIO/
+
+# --- IDE / Editor ---
+.vscode/
+.idea/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+
+# --- ESP-IDF specific ---
+sdkconfig
+sdkconfig.old
+sdkconfig.defaults.bak
+partitions_*.bin
+bootloader.bin
+*.bin
+*.elf
+*.map
+*.hex
+
+# --- Python / pip ---
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+pip-log.txt
+pip-delete-this-directory.txt
+
+# --- OS generated ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Logs / temp ---
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# --- Certificates / secrets (exemplo, ajustar conforme necessidade) ---
+*.pem
+*.key
+*.crt
+secrets.h
+secrets.env
+
+# --- Documentation builds ---
+docs/_build/
