@@ -1,8 +1,8 @@
-# DHT22 + Wi-Fi + MQTT (ESP-IDF / PlatformIO)
+# BME280 + Wi-Fi + MQTT + Interface Web (ESP-IDF / PlatformIO)
 
-Firmware para ESP32 que le um sensor DHT22 (temperatura e umidade),
-conecta via Wi-Fi e publica os dados em um broker MQTT usando a pilha nativa
-ESP-IDF (sem dependencias Arduino).
+Firmware para ESP32 que le um sensor BME280 (temperatura, umidade e pressão),
+conecta via Wi-Fi, publica os dados em um broker MQTT e disponibiliza uma
+interface web acessível pelo navegador via IP do ESP32.
 
 ## Estrutura do projeto
 
@@ -29,12 +29,12 @@ ESP-IDF (sem dependencias Arduino).
 
 | Componente | Pino ESP32 |
 |------------|------------|
-| DHT22 DATA | GPIO 4     |
-| DHT22 VCC  | 3.3V       |
-| DHT22 GND  | GND        |
+| BME280 SDA | GPIO 21    |
+| BME280 SCL | GPIO 22    |
+| BME280 VCC | 3.3V       |
+| BME280 GND | GND        |
 
-O DHT22 requer um pull-up de 4.7k–10k entre DATA e VCC (o codigo habilita
-o pull-up interno do GPIO, mas um pull-up externo e recomendado).
+O BME280 se comunica via I2C. Os pinos padrão são SDA=GPIO21 e SCL=GPIO22 (ajustáveis em `include/config.h`).
 
 ## Configuracao
 
@@ -58,22 +58,36 @@ pio run -t upload
 pio device monitor
 ```
 
+## Interface Web
+
+Após conectar o ESP32 ao Wi-Fi, o servidor web inicia automaticamente na porta 80.
+
+1. Abra o monitor serial (`pio device monitor`) para ver o IP atribuído ao ESP32:
+   ```
+   Servidor web iniciado na porta 80
+   Acesse: http://192.168.1.XX
+   ```
+2. Abra o navegador e acesse: `http://<IP_DO_ESP32>`
+3. Você verá temperatura, umidade, pressão, status Wi-Fi/MQTT e IP do dispositivo.
+4. Endpoint JSON disponível em: `http://<IP_DO_ESP32>/api/sensor`
+
 ## Funcionamento
 
-1. `app_main()` inicializa o GPIO do DHT22.
+1. `setup()` inicializa o GPIO do sensor BME280.
 2. Inicializa Wi-Fi como estacao (STA) e conecta ao AP configurado.
 3. Inicializa o cliente MQTT e conecta ao broker.
-4. A cada 30 segundos:
-   - Le o DHT22 (com ate 3 tentativas e validacao de checksum).
-   - Monta um payload JSON: `{"temperature":23.5,"humidity":45.2,"valid":true}`.
-   - Publica no topico MQTT configurado.
+4. A cada 2 segundos:
+   - Le o BME280.
+   - Atualiza `lastReading` compartilhado.
+   - Publica via MQTT se conectado.
+5. `loop()` chama `server.handleClient()` para atender requisições HTTP.
 
 ## Tratamento de erros
 
-- DHT22: timeouts de nivel, falha de bits, checksum invalido → ate 3 retentativas.
-- Wi-Fi: desconexão → retentativa automatica (max. `WIFI_MAX_RETRY`).
-- MQTT: falha de publicacao → log de erro, continua no proximo ciclo.
-- NVS: sem paginas livres → formata e reinicializa.
+- BME280: sensor não encontrado → loop infinito com mensagem de erro.
+- Leitura inválida (NaN) → log de erro, não publica.
+- Wi-Fi: desconexão → retentativa automática.
+- MQTT: falha de conexão → reconexão com retry a cada 5s.
 
 ## Particoes
 
